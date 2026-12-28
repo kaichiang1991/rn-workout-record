@@ -17,6 +17,7 @@ export type IconName =
   | "chart"
   | "swap"
   | "share"
+  | "copy"
   | "file-text"
   | "chest"
   | "back"
@@ -70,6 +71,8 @@ export function Icon({ name, size = 24, color = "#374151" }: IconProps) {
       return <Ionicons name="swap-horizontal" size={size} color={color} />;
     case "share":
       return <Feather name="share" size={size} color={color} />;
+    case "copy":
+      return <Feather name="copy" size={size} color={color} />;
     case "file-text":
       return <Feather name="file-text" size={size} color={color} />;
 

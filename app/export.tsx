@@ -9,6 +9,7 @@ import {
   Share,
 } from "react-native";
 import { ConfirmDateTimePicker } from "@/components/ConfirmDateTimePicker";
+import * as Clipboard from "expo-clipboard";
 import * as Sharing from "expo-sharing";
 import { captureRef } from "react-native-view-shot";
 import { useExportData, ExportData } from "@/hooks/useExportData";
@@ -90,6 +91,7 @@ export default function ExportScreen() {
   // 資料
   const [exportData, setExportData] = useState<ExportData | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   // 當日期變更時重新載入資料
   useEffect(() => {
@@ -99,6 +101,13 @@ export default function ExportScreen() {
     };
     loadData();
   }, [fetchExportData, startDate, endDate]);
+
+  // 「已複製」提示 2 秒後自動還原
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
 
   const handlePresetSelect = (index: number) => {
     setSelectedPreset(index);
@@ -170,6 +179,19 @@ export default function ExportScreen() {
     }
   };
 
+  // 複製文字（不受匯出格式影響，一律複製文字版）
+  const handleCopy = async () => {
+    if (!exportData) return;
+
+    try {
+      await Clipboard.setStringAsync(generateExportText(exportData));
+      setCopied(true);
+    } catch (error) {
+      console.error("Copy error:", error);
+      Alert.alert("複製失敗", "請稍後再試");
+    }
+  };
+
   // 產生匯出文字
   const generateExportText = (data: ExportData): string => {
     const { stats, dailyDetails } = data;
@@ -200,6 +222,9 @@ export default function ExportScreen() {
 
     return lines.join("\n");
   };
+
+  // 載入中時 exportData 仍是前一個時段的資料，避免複製到舊內容
+  const canCopy = exportData !== null && !loading;
 
   return (
     <View className="flex-1 bg-gray-50">
@@ -371,10 +396,30 @@ export default function ExportScreen() {
         </View>
       </ScrollView>
 
-      {/* 分享按鈕 */}
-      <View className="p-4 bg-white border-t border-gray-200">
+      {/* 複製與分享按鈕 */}
+      <View className="flex-row gap-3 p-4 bg-white border-t border-gray-200">
         <TouchableOpacity
-          className={`py-4 rounded-xl items-center ${
+          className={`flex-1 py-4 rounded-xl items-center border-2 ${
+            canCopy ? "border-primary-500 bg-white" : "border-gray-200 bg-gray-50"
+          }`}
+          onPress={handleCopy}
+          disabled={!canCopy}
+        >
+          <View className="flex-row items-center">
+            <Icon
+              name={copied ? "check" : "copy"}
+              size={20}
+              color={canCopy ? "#3b82f6" : "#9ca3af"}
+            />
+            <Text
+              className={`font-bold text-lg ml-2 ${canCopy ? "text-primary-600" : "text-gray-400"}`}
+            >
+              {copied ? "已複製" : "複製文字"}
+            </Text>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity
+          className={`flex-1 py-4 rounded-xl items-center ${
             exportData && !sharing ? "bg-primary-500" : "bg-gray-300"
           }`}
           onPress={handleShare}
